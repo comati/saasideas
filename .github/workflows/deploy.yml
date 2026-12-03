@@ -23,7 +23,22 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      # Until the deploy secrets exist, the workflow skips instead of failing red.
+      - name: Check configuration
+        id: config
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::notice::Deploy secrets not configured yet — skipping. See docs/DEPLOY-RO.md, Faza 8."
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up SSH
+        if: steps.config.outputs.ready == 'true'
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -35,6 +50,7 @@ jobs:
           chmod 644 ~/.ssh/known_hosts
 
       - name: Trigger deploy
+        if: steps.config.outputs.ready == 'true'
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -49,6 +65,7 @@ jobs:
       # Optional: set the SITE_URL secret once the domain is live and this
       # turns into a real smoke test. Leave it empty and the step is skipped.
       - name: Smoke test
+        if: steps.config.outputs.ready == 'true'
         env:
           SITE_URL: ${{ secrets.SITE_URL }}
         run: |
