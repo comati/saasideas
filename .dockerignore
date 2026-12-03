@@ -1,0 +1,16 @@
+node_modules
+dist
+.astro
+.git
+.github
+.env
+.env.*
+!.env.example
+
+# not needed at build time
+docs
+deploy
+directus
+scripts
+*.md
+!README.md

@@ -49,18 +49,25 @@ DIRECTUS_TOKEN=<read-only static token>
 ## Architecture
 
 ```
-Internet ──► Cloudflare (CDN, WAF, TLS)
+Internet ──► Cloudflare (DNS)
                 │
                 ▼
-             Caddy ──► static files  /srv/saasideas/current/dist/client
+          coolify-proxy / Traefik  :80 :443
                 │
-                └───► Node :4321     dist/server/entry.mjs  (dynamic routes only)
-
-             Directus :8055 ──► Postgres        (Docker, admin + API + /mcp)
+      ┌─────────┴──────────┐
+      ▼                    ▼
+ saasideas.space      cms.saasideas.space
+ Astro container      Directus container
+      :4321                :8055 ──► PostgreSQL + Redis
 ```
 
-Static pages are served from disk. Only `/api/*`, `/premium/*` and `/dashboard/*`
-hit Node — which is where the paywall will live.
+Two Coolify resources, one domain each, automatic Let's Encrypt certificates.
+The Astro container runs Node in standalone mode, so the paywalled routes can
+be added later without changing the deployment.
+
+The Docker image is built with `USE_DIRECTUS` / `DIRECTUS_URL` / `DIRECTUS_TOKEN`
+as build arguments, so content is fetched from the CMS **at build time** over
+HTTPS — the build container never needs Docker-internal networking.
 
 ---
 
@@ -80,8 +87,9 @@ src/
 └── pages/                   # index, ideas/, verticals/, methodology, premium, rss
 
 directus/SCHEMA.md           # exact data model + roles + MCP guardrails
-deploy/                      # Caddyfile, systemd units, build.sh, webhook
-docs/DEPLOY-RO.md            # step-by-step Hetzner runbook (Romanian)
+Dockerfile                   # multi-stage build used by Coolify
+deploy/bare-metal/           # fallback: Caddyfile, systemd, build.sh, webhook
+docs/DEPLOY-COOLIFY-RO.md    # step-by-step runbook (Romanian)
 ```
 
 ---
@@ -110,5 +118,10 @@ See [`directus/SCHEMA.md`](directus/SCHEMA.md).
 
 ## Deployment
 
-See **[docs/DEPLOY-RO.md](docs/DEPLOY-RO.md)** — complete runbook from a blank
-Hetzner VPS to a live site with Directus, TLS, and auto-deploy on publish.
+The server runs **Coolify** (Traefik owns ports 80/443), so the site is deployed
+as two Coolify resources: an Astro application and a Directus service.
+
+→ **[docs/DEPLOY-COOLIFY-RO.md](docs/DEPLOY-COOLIFY-RO.md)** — step-by-step runbook.
+
+`deploy/bare-metal/` holds a self-hosted fallback (Caddy + systemd + webhook) for
+the case where Coolify is removed from the server. Do not use it alongside Coolify.

@@ -4,7 +4,10 @@
 #   docker compose up -d
 #   open https://cms.saasideas.space
 #
-# Directus is bound to 127.0.0.1 only — Caddy terminates TLS in front of it.
+# Directus is bound to 127.0.0.1 only — a reverse proxy terminates TLS in front.
+#
+# NOT USED IN THE ACTIVE DEPLOYMENT: Coolify provides Directus as a service.
+# This file is the fallback for the bare-metal setup in deploy/bare-metal/.
 
 services:
   db:
@@ -57,7 +60,7 @@ services:
       MCP_OAUTH_ENABLED: 'true'
       MCP_OAUTH_CIMD_ENABLED: 'true'
 
-      # Reverse proxy / rate limiting happens in Caddy + Cloudflare.
+      # Reverse proxy / rate limiting happens in front of this container.
       IP_TRUST_PROXY: 'true'
 
 volumes:

@@ -1,4 +1,15 @@
-# Deploy pe Hetzner — runbook complet
+# Deploy pe Hetzner — varianta bare-metal (de rezervă)
+
+> ## 🛑 Nu folosi documentul ăsta
+>
+> Serverul are **Coolify** instalat, iar `coolify-proxy` (Traefik) ocupă deja
+> porturile 80 și 443. Pașii de mai jos presupun un server gol și intră în
+> conflict cu Coolify.
+>
+> **Mergi la [`DEPLOY-COOLIFY-RO.md`](DEPLOY-COOLIFY-RO.md).**
+>
+> Acest document rămâne util doar dacă, într-o zi, scoți Coolify de pe server
+> și vrei să rulezi site-ul direct pe host.
 
 De la un server gol la site live cu Directus, TLS și auto-deploy la publicare.
 Timp estimat: **60–90 minute**, din care 10 sunt așteptare.
