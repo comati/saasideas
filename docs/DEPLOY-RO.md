@@ -1,9 +1,30 @@
 # Deploy pe Hetzner — runbook complet
 
-De la un VPS gol la site live cu Directus, TLS și auto-deploy la publicare.
+De la un server gol la site live cu Directus, TLS și auto-deploy la publicare.
 Timp estimat: **60–90 minute**, din care 10 sunt așteptare.
 
-Presupunem **Ubuntu 24.04**. Comenzile se rulează pe server, ca `deploy`,
+> ## ⚠️ Important: serverul rulează deja DeepSeek Harness
+>
+> Site-ul se instalează pe **aceeași mașină** care găzduiește DSH. Asta e perfect
+> normal și nu intră în conflict, cu trei condiții:
+>
+> 1. **Nu opri și nu reconfigura nimic legat de DSH.** Portul GUI-ului DSH
+>    (`127.0.0.1:3079`) rămâne legat pe localhost și nu e atins de Caddy.
+> 2. **Verifică porturile 80 și 443** înainte de a porni Caddy:
+>    `sudo ss -tlnp | grep -E ':80 |:443 '` — trebuie să iasă gol.
+> 3. **Memoria**: build-ul Astro consumă 1,5–2 GB peak. Pe 8 GB e confortabil,
+>    dar nu rula build-ul în timp ce faci altceva greu pe server.
+>
+> Comenzile de mai jos se rulează pe **host**, prin SSH, nu în containerul DSH.
+
+Verifică sistemul de operare înainte de a începe — comenzile merg pe
+**Debian 12** și **Ubuntu 22.04/24.04**:
+
+```bash
+cat /etc/os-release | head -2
+```
+
+Comenzile se rulează ca `deploy` (sau `root`, dacă încă n-ai creat userul),
 cu `sudo` acolo unde e nevoie.
 
 ---
@@ -117,8 +138,12 @@ node -v && pnpm -v
 
 ### 3.2 Docker
 
+Debian 12 **nu** are `docker-compose-v2` în repo-urile implicite, așa că folosim
+scriptul oficial (funcționează identic pe Debian și Ubuntu):
+
 ```bash
-sudo apt-get install -y docker.io docker-compose-v2
+curl -fsSL https://get.docker.com | sudo sh
+sudo systemctl enable --now docker
 sudo usermod -aG docker deploy
 newgrp docker
 docker compose version
@@ -184,13 +209,23 @@ sudo visudo -c
 
 ## Faza 4 — DNS + Cloudflare
 
-În Cloudflare, **DNS → Records**, adaugă trei înregistrări `A` către `<IP_SERVER>`:
+Domeniul e cumpărat de la Namecheap, iar nameserverele au fost deja schimbate
+către Cloudflare — deci **toate înregistrările se adaugă în Cloudflare**, nu în
+Namecheap. Verifică o dată că propagarea e completă:
 
-| Name | Type | Proxy |
-| --- | --- | --- |
-| `@` | A | **DNS only** (gri) |
-| `www` | A | **DNS only** (gri) |
-| `cms` | A | **DNS only** (gri) |
+```bash
+dig +short NS saasideas.space @1.1.1.1
+# așteptat: două nume care se termină în .ns.cloudflare.com
+```
+
+În Cloudflare, **DNS → Records**, adaugă trei înregistrări `A` către
+`157.90.123.127`:
+
+| Name | Type | Content | Proxy status |
+| --- | --- | --- | --- |
+| `@` | A | `157.90.123.127` | **DNS only** (gri) |
+| `www` | A | `157.90.123.127` | **DNS only** (gri) |
+| `cms` | A | `157.90.123.127` | **DNS only** (gri) |
 
 > Lasă-le pe gri până când Caddy a obținut certificatele (Faza 5). Dacă le pui
 > pe portocaliu din prima, validarea HTTP-01 poate eșua și rămâi fără TLS.
@@ -357,7 +392,80 @@ Trebui să vezi `200 OK` și `cache-control: public, max-age=0, must-revalidate`
 
 ---
 
-## Faza 8 — Auto-deploy la publicare
+## Faza 8 — Auto-deploy din GitHub (CI/CD)
+
+Workflow-ul e deja în repo: `.github/workflows/deploy.yml`. Fiecare push pe `main`
+declanșează un build **pe server**, nu pe GitHub.
+
+### 8.1 Cheie SSH dedicată pentru GitHub Actions
+
+Pe server, ca `deploy`:
+
+```bash
+ssh-keygen -t ed25519 -C "github-actions@saasideas" -f ~/.ssh/gh_deploy -N ""
+cat ~/.ssh/gh_deploy.pub
+```
+
+Adaugă cheia publică în `authorized_keys` **cu comandă forțată** — cheia nu
+poate deschide shell, poate doar să ruleze scriptul de deploy:
+
+```bash
+KEY=$(cat ~/.ssh/gh_deploy.pub)
+printf 'command="/srv/saasideas/app/deploy/build.sh",no-agent-forwarding,no-port-forwarding,no-pty,no-user-rc %s\n' "$KEY" \
+  >> ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+tail -1 ~/.ssh/authorized_keys
+```
+
+> Ăsta e cel mai important detaliu de securitate din tot setup-ul: chiar dacă
+> cheia din GitHub ar leakui, atacatorul nu poate rula decât deploy-ul.
+
+### 8.2 Secrete în GitHub
+
+Repo → **Settings → Secrets and variables → Actions → New repository secret**.
+Adaugă exact acestea patru:
+
+| Secret | Valoare |
+| --- | --- |
+| `DEPLOY_HOST` | `157.90.123.127` — **IP-ul**, nu domeniul |
+| `DEPLOY_USER` | `deploy` |
+| `DEPLOY_SSH_KEY` | conținutul **integral** al `~/.ssh/gh_deploy` (cheia privată, cu liniile BEGIN/END) |
+| `SITE_URL` | `https://saasideas.space` (opțional, activează smoke test-ul) |
+
+Cheia privată o copiezi cu:
+
+```bash
+cat ~/.ssh/gh_deploy
+```
+
+> Folosește IP-ul, nu `saasideas.space`. Dacă mai târziu pui Cloudflare pe
+> portocaliu, domeniul nu mai duce la portul 22.
+
+### 8.3 Primul test
+
+Repo → **Actions** → `Deploy to Hetzner` → **Run workflow**.
+
+Așteptat: ~60 secunde, apoi `deploy done → /srv/saasideas/releases/...`.
+Dacă `SITE_URL` e setat, ultimul pas verifică patru rute și pică dacă nu
+răspund cu 200.
+
+### 8.4 Ce se întâmplă de fapt
+
+```
+git push → GitHub Actions → ssh deploy@IP → (comandă forțată) build.sh
+                                                    │
+                       git fetch + reset --hard ────┤
+                       pnpm install + pnpm build ───┤
+                       symlink atomic ──────────────┤
+                       systemctl restart saasideas ─┘
+```
+
+Comanda trimisă de workflow în pasul SSH este ignorată de server, pentru că
+`authorized_keys` forțează `build.sh`. E comportamentul dorit, nu un bug.
+
+---
+
+## Faza 9 — Auto-deploy din Directus (la publicare)
 
 ### 8.1 Webhook-ul
 
@@ -403,21 +511,35 @@ sudo journalctl -u saasideas -f           # vezi restartul
 
 ---
 
-## Faza 9 — Checklist final
+## Faza 10 — Checklist final
 
+**Server & coexistență cu DSH**
+- [ ] `sudo ss -tlnp | grep -E ':80 |:443 '` arată doar Caddy
+- [ ] GUI-ul DSH răspunde în continuare pe `127.0.0.1:3079`
+- [ ] `systemctl status saasideas` → `active (running)`
+- [ ] `free -h` arată > 1 GB disponibil după un build
+
+**Site**
 - [ ] `https://saasideas.space` răspunde 200, cu certificat valid
 - [ ] `https://www.saasideas.space` redirectează sau servește la fel
-- [ ] `https://cms.saasideas.space/admin` e accesibil (și protejat)
 - [ ] `https://saasideas.space/sitemap-index.xml` listează toate paginile
 - [ ] `https://saasideas.space/rss.xml` e valid
+- [ ] `https://cms.saasideas.space/admin` e accesibil (și protejat)
+
+**Automatizare**
+- [ ] `git push` pe `main` → Actions verde → site actualizat în ~60s
 - [ ] O idee publicată în Directus apare pe site în < 2 minute
 - [ ] `http://127.0.0.1:9999/health` răspunde, `https://saasideas.space:9999` **nu**
+- [ ] Rollback testat: `ln -sfn` către release-ul anterior funcționează
+
+**Backup & securitate**
 - [ ] Backup: `docker compose exec db pg_dump -U directus directus > backup.sql`
 - [ ] Cloudflare: SSL/TLS pe **Full (strict)**, `@` și `www` proxied
+- [ ] `authorized_keys` conține linia cu `command="...build.sh"` pentru CI
 
 ---
 
-## Faza 10 — Ce urmează
+## Faza 11 — Ce urmează
 
 Ordinea care are sens după lansare:
 
