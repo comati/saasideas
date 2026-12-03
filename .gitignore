@@ -1,0 +1,15 @@
+# build
+dist/
+.astro/
+node_modules/
+
+# env
+.env
+.env.*
+!.env.example
+
+# os / editor
+.DS_Store
+*.log
+.vscode/
+.idea/

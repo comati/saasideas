@@ -1,0 +1,57 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { byScore, ideaScore } from '../../lib/ideas';
+
+const [verticals, ideas] = await Promise.all([
+  getCollection('verticals'),
+  getCollection('ideas'),
+]);
+
+const rows = verticals
+  .map((v) => {
+    const inVertical = ideas.filter((i) => i.data.vertical === v.id).sort(byScore);
+    const avg = inVertical.length
+      ? Math.round(inVertical.reduce((n, i) => n + ideaScore(i.data.scores), 0) / inVertical.length)
+      : 0;
+    return { vertical: v, count: inVertical.length, avg, top: inVertical[0] };
+  })
+  .sort((a, b) => b.count - a.count);
+---
+
+<Base
+  title="Verticals"
+  description="Browse documented SaaS ideas by industry vertical: accounting, dental, logistics, manufacturing and more."
+>
+  <section class="page-head">
+    <div class="container">
+      <nav class="crumbs"><a href="/">Home</a> <span>/</span> <span>Verticals</span></nav>
+      <h1>Ideas, grouped by the people who have the problem</h1>
+      <p class="lede">
+        A generic “SaaS idea” is unbuildable. A problem that a dental practice manager
+        has every Monday morning is buildable and sellable.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container">
+      <div class="grid">
+        {rows.map(({ vertical, count, avg, top }) => (
+          <a class="card" href={`/verticals/${vertical.id}/`}>
+            <div class="card__top">
+              <h3 class="card__title">{vertical.data.name}</h3>
+              <span class="tag">{count} idea{count === 1 ? '' : 's'}</span>
+            </div>
+            <p class="card__problem">{vertical.data.description}</p>
+            <div class="card__meta">
+              <span>Avg. score {avg}</span>
+              {vertical.data.size && <span>· {vertical.data.size}</span>}
+              {top && <span>· Top: {top.data.title}</span>}
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>

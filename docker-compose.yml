@@ -1,0 +1,66 @@
+# Directus + Postgres for saasideas.space
+#
+#   cp .env.example .env      # fill in the secrets
+#   docker compose up -d
+#   open https://cms.saasideas.space
+#
+# Directus is bound to 127.0.0.1 only — Caddy terminates TLS in front of it.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: directus
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      POSTGRES_DB: directus
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U directus -d directus']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  directus:
+    image: directus/directus:11
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:8055:8055'
+    # Lets Directus reach the deploy webhook that runs on the host.
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - uploads:/directus/uploads
+      - extensions:/directus/extensions
+    environment:
+      SECRET: ${DIRECTUS_SECRET:?set DIRECTUS_SECRET in .env}
+      PUBLIC_URL: ${PUBLIC_URL:-https://cms.saasideas.space}
+
+      DB_CLIENT: pg
+      DB_HOST: db
+      DB_PORT: '5432'
+      DB_DATABASE: directus
+      DB_USER: directus
+      DB_PASSWORD: ${DB_PASSWORD}
+
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+
+      # Public site needs to read assets at build time.
+      FILES_MAX_UPLOAD_SIZE: 25mb
+
+      # Native MCP server (Directus 11.12+), used by Claude / Cursor / ChatGPT.
+      MCP_OAUTH_ENABLED: 'true'
+      MCP_OAUTH_CIMD_ENABLED: 'true'
+
+      # Reverse proxy / rate limiting happens in Caddy + Cloudflare.
+      IP_TRUST_PROXY: 'true'
+
+volumes:
+  db_data:
+  uploads:
+  extensions:

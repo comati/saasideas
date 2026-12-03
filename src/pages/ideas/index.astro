@@ -1,0 +1,99 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import IdeaCard from '../../components/IdeaCard.astro';
+import { byScore } from '../../lib/ideas';
+
+const ideas = (await getCollection('ideas')).sort(byScore);
+const verticals = await getCollection('verticals');
+const verticalNames = new Map(verticals.map((v) => [v.id, v.data.name]));
+
+// Only verticals that actually have ideas, so the filter bar never dead-ends.
+const usedVerticals = verticals
+  .filter((v) => ideas.some((i) => i.data.vertical === v.id))
+  .map((v) => ({ id: v.id, name: v.data.name }));
+---
+
+<Base
+  title="All SaaS ideas"
+  description={`${ideas.length} documented SaaS ideas, each scored on pain, willingness to pay and competition, with primary sources.`}
+>
+  <section class="page-head">
+    <div class="container">
+      <nav class="crumbs"><a href="/">Home</a> <span>/</span> <span>Ideas</span></nav>
+      <h1>Every idea in the database</h1>
+      <p class="lede">
+        Sorted by Idea Score. Filter by vertical or search the problem statement.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container">
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:22px">
+        <div class="filters" data-filters>
+          <a class="chip" href="/ideas/" aria-current="true" data-filter="all">All</a>
+          {usedVerticals.map((v) => (
+            <a class="chip" href={`/verticals/${v.id}/`} data-filter={v.id}>{v.name}</a>
+          ))}
+        </div>
+        <input
+          type="search"
+          placeholder="Search problems…"
+          aria-label="Search ideas"
+          data-search
+          style="padding:8px 14px;border-radius:99px;border:1px solid var(--border);background:var(--surface);font-size:14px;min-width:220px"
+        />
+      </div>
+
+      <div class="grid" data-grid>
+        {ideas.map((idea) => (
+          <div data-idea data-vertical={idea.data.vertical} data-text={`${idea.data.title} ${idea.data.problem}`.toLowerCase()}>
+            <IdeaCard idea={idea} verticalName={verticalNames.get(idea.data.vertical)} />
+          </div>
+        ))}
+      </div>
+
+      <div class="empty" data-empty hidden>No idea matches that filter.</div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const grid = document.querySelector<HTMLElement>('[data-grid]');
+  const search = document.querySelector<HTMLInputElement>('[data-search]');
+  const empty = document.querySelector<HTMLElement>('[data-empty]');
+  const chips = Array.from(document.querySelectorAll<HTMLElement>('[data-filter]'));
+  let activeVertical = 'all';
+
+  function apply() {
+    if (!grid) return;
+    const q = (search?.value ?? '').trim().toLowerCase();
+    let visible = 0;
+
+    grid.querySelectorAll<HTMLElement>('[data-idea]').forEach((el) => {
+      const vertical = el.dataset.vertical ?? '';
+      const text = el.dataset.text ?? '';
+      const matchVertical = activeVertical === 'all' || vertical === activeVertical;
+      const matchText = q === '' || text.includes(q);
+      const show = matchVertical && matchText;
+      el.hidden = !show;
+      el.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+
+    if (empty) empty.hidden = visible > 0;
+  }
+
+  chips.forEach((chip) => {
+    chip.addEventListener('click', (event) => {
+      event.preventDefault();
+      activeVertical = chip.dataset.filter ?? 'all';
+      chips.forEach((c) => c.removeAttribute('aria-current'));
+      chip.setAttribute('aria-current', 'true');
+      apply();
+    });
+  });
+
+  search?.addEventListener('input', apply);
+</script>

@@ -1,0 +1,133 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import IdeaCard from '../components/IdeaCard.astro';
+import { byScore, ideaScore } from '../lib/ideas';
+import { SITE } from '../lib/site';
+
+const ideas = (await getCollection('ideas')).sort(byScore);
+const verticals = await getCollection('verticals');
+const verticalNames = new Map(verticals.map((v) => [v.id, v.data.name]));
+
+const featured = ideas.slice(0, 6);
+const sourceCount = ideas.reduce((n, i) => n + i.data.evidence.length, 0);
+const avgScore = ideas.length
+  ? Math.round(ideas.reduce((n, i) => n + ideaScore(i.data.scores), 0) / ideas.length)
+  : 0;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE.name,
+  url: SITE.url,
+  description: SITE.description,
+};
+---
+
+<Base jsonLd={jsonLd}>
+  <section class="hero">
+    <div class="container">
+      <p class="eyebrow">SaaS ideas · evidence first</p>
+      <h1>SaaS ideas that come with <em>proof</em>.</h1>
+      <p class="lede">
+        Every idea here is a documented problem: real complaints from real operators,
+        the products already charging for a fix, and the gap they leave open.
+        No listicles. No “AI startup idea” slop.
+      </p>
+
+      <div class="hero__actions">
+        <a href="/ideas/" class="btn btn--primary">Browse the database</a>
+        <a href="/methodology/" class="btn btn--ghost">How we score ideas</a>
+      </div>
+
+      <div class="hero__stats">
+        <div>
+          <div class="stat__value">{ideas.length}</div>
+          <div class="stat__label">Ideas documented</div>
+        </div>
+        <div>
+          <div class="stat__value">{sourceCount}</div>
+          <div class="stat__label">Primary sources</div>
+        </div>
+        <div>
+          <div class="stat__value">{verticals.length}</div>
+          <div class="stat__label">Verticals covered</div>
+        </div>
+        <div>
+          <div class="stat__value">{avgScore}</div>
+          <div class="stat__label">Avg. Idea Score</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div style="display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:26px;flex-wrap:wrap">
+        <div>
+          <p class="eyebrow" style="margin-bottom:8px">Highest scoring</p>
+          <h2 style="font-size:26px">Where the pain is loudest</h2>
+        </div>
+        <a href="/ideas/" class="btn btn--ghost btn--sm">All {ideas.length} ideas →</a>
+      </div>
+
+      <div class="grid">
+        {featured.map((idea) => (
+          <IdeaCard idea={idea} verticalName={verticalNames.get(idea.data.vertical)} />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container">
+      <hr class="divider" />
+      <div class="layout-split" style="padding-block:16px">
+        <div class="stack" style="--gap:18px">
+          <p class="eyebrow">Why this exists</p>
+          <h2 style="font-size:26px">A list of ideas is worthless. A list of documented problems is not.</h2>
+          <p class="lede" style="font-size:16px">
+            Anyone can invent ten SaaS ideas in a minute. What is expensive is knowing
+            which one already has people complaining in public, budgets allocated, and
+            incumbents leaving an obvious gap. That is what a dossier here contains:
+            the quote, the source, the competitor price list, and the wedge.
+          </p>
+          <div class="hero__actions" style="margin-top:8px">
+            <a href="/methodology/" class="btn btn--ghost">The scoring rubric</a>
+          </div>
+        </div>
+
+        <aside class="aside" style="position:static">
+          <div class="panel">
+            <div class="panel__title">What you get on every page</div>
+            <dl class="stack" style="--gap:0">
+              <div class="kv"><dt>Verified complaints</dt><dd>2+</dd></div>
+              <div class="kv"><dt>Competitor pricing</dt><dd>mapped</dd></div>
+              <div class="kv"><dt>Idea Score</dt><dd>0–100</dd></div>
+              <div class="kv"><dt>Build estimate</dt><dd>in days</dd></div>
+              <div class="kv"><dt>Price band</dt><dd>$/mo</dd></div>
+            </dl>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="panel" style="padding:36px;background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 8%,var(--surface)),var(--surface))">
+        <div style="display:flex;gap:28px;justify-content:space-between;align-items:center;flex-wrap:wrap">
+          <div class="stack" style="--gap:10px;max-width:56ch">
+            <p class="eyebrow" style="margin:0">One idea every Tuesday</p>
+            <h2 style="font-size:24px">The full dossier, free, once a week.</h2>
+            <p class="muted" style="font-size:15px">
+              One documented problem with its evidence, its competitors and its wedge.
+              No filler, no “10 tools you need”.
+            </p>
+          </div>
+          <a href="/newsletter/" class="btn btn--primary">Join the list</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

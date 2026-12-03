@@ -1,0 +1,25 @@
+---
+import { SITE } from '../lib/site';
+
+const path = Astro.url.pathname;
+const isActive = (href: string) =>
+  href === '/' ? path === '/' : path.startsWith(href.replace(/\/$/, ''));
+---
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a href="/" class="brand" aria-label={`${SITE.name} — home`}>
+      <span class="brand__mark" aria-hidden="true">S</span>
+      <span>saasideas<span class="brand__dim">.space</span></span>
+    </a>
+
+    <nav class="nav" aria-label="Main">
+      {SITE.nav.map((item) => (
+        <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
+          {item.label}
+        </a>
+      ))}
+      <a href="/newsletter/" class="btn btn--primary btn--sm nav__cta">Get the weekly idea</a>
+    </nav>
+  </div>
+</header>

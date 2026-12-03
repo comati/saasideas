@@ -1,0 +1,69 @@
+---
+import Base from '../layouts/Base.astro';
+
+const included = [
+  'The full idea database — every dossier, every score',
+  'Filter and sort by vertical, willingness to pay and build effort',
+  'Competitor pricing tracker, updated monthly',
+  'Notion export of the whole database',
+  'Validation templates: interview scripts, cold email, landing copy',
+  'New teardown every Tuesday, straight to your inbox',
+];
+---
+
+<Base
+  title="Premium"
+  description="Founding membership: the full SaaS idea database with scores, competitor pricing and validation templates."
+>
+  <section class="page-head">
+    <div class="container">
+      <nav class="crumbs"><a href="/">Home</a> <span>/</span> <span>Premium</span></nav>
+      <h1>Founding access</h1>
+      <p class="lede">
+        The database is free while it is small. That will not last — the dossiers are
+        expensive to produce and the point is to keep them good.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px">
+        <div class="panel" style="display:flex;flex-direction:column;gap:16px">
+          <div>
+            <p class="eyebrow" style="margin:0 0 6px">Free</p>
+            <div style="font-size:34px;font-weight:660;letter-spacing:-0.03em">$0</div>
+            <p class="muted" style="font-size:14px">Forever</p>
+          </div>
+          <ul class="stack" style="--gap:9px;padding-left:18px;font-size:14.5px;color:var(--muted)">
+            <li>Browsable idea index</li>
+            <li>One free dossier per week</li>
+            <li>Weekly newsletter</li>
+            <li>Methodology and score bands</li>
+          </ul>
+          <a href="/newsletter/" class="btn btn--ghost btn--sm" style="margin-top:auto">Join the newsletter</a>
+        </div>
+
+        <div class="panel" style="border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 9%,var(--surface)),var(--surface))">
+          <div>
+            <p class="eyebrow" style="margin:0 0 6px">Founding member</p>
+            <div style="font-size:34px;font-weight:660;letter-spacing:-0.03em">
+              $79 <span class="muted" style="font-size:15px;font-weight:400">once</span>
+            </div>
+            <p class="muted" style="font-size:14px">First 100 members · then $12/month</p>
+          </div>
+          <ul class="stack" style="--gap:9px;padding-left:18px;font-size:14.5px;color:var(--muted)">
+            {included.map((item) => <li>{item}</li>)}
+            <li><strong style="color:var(--text)">Lifetime access, no renewal</strong></li>
+          </ul>
+          <a href="#" class="btn btn--primary" style="margin-top:auto" aria-disabled="true">Checkout opens at launch</a>
+        </div>
+      </div>
+
+      <div class="notice" style="margin-top:32px">
+        <strong>Not launched yet.</strong> The database is in beta and everything is free.
+        Join the newsletter and you will be told first — founding pricing only exists once.
+      </div>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,14 @@
+---
+import { scoreLabel, scoreTier } from '../lib/ideas';
+
+interface Props {
+  score: number;
+}
+const { score } = Astro.props;
+const tier = scoreTier(score);
+---
+
+<div class={`score score--${tier}`} title={`Idea Score: ${score}/100`}>
+  <span class="score__value">{score}</span>
+  <span class="score__label">{scoreLabel(score)}</span>
+</div>

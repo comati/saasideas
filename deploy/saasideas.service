@@ -1,0 +1,39 @@
+[Unit]
+Description=saasideas.space — Astro server
+Documentation=https://saasideas.space
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/saasideas/current
+
+# Build-time secrets are NOT needed at runtime. Only what the SSR routes use.
+EnvironmentFile=-/etc/saasideas/env
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=4321
+
+ExecStart=/usr/bin/node dist/server/entry.mjs
+Restart=always
+RestartSec=3
+KillSignal=SIGINT
+TimeoutStopSec=15
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/srv/saasideas
+StateDirectory=saasideas
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=saasideas
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,71 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import IdeaCard from '../../components/IdeaCard.astro';
+import { byScore, ideaScore } from '../../lib/ideas';
+
+export async function getStaticPaths() {
+  const verticals = await getCollection('verticals');
+  return verticals.map((vertical) => ({
+    params: { slug: vertical.id },
+    props: { vertical },
+  }));
+}
+
+const { vertical } = Astro.props;
+const { Content } = await render(vertical);
+
+const ideas = (await getCollection('ideas'))
+  .filter((i) => i.data.vertical === vertical.id)
+  .sort(byScore);
+
+const avg = ideas.length
+  ? Math.round(ideas.reduce((n, i) => n + ideaScore(i.data.scores), 0) / ideas.length)
+  : 0;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: `SaaS ideas for ${vertical.data.name}`,
+  description: vertical.data.description,
+};
+---
+
+<Base
+  title={`SaaS ideas for ${vertical.data.name}`}
+  description={vertical.data.description}
+  jsonLd={jsonLd}
+>
+  <section class="page-head">
+    <div class="container">
+      <nav class="crumbs">
+        <a href="/">Home</a> <span>/</span>
+        <a href="/verticals/">Verticals</a> <span>/</span>
+        <span>{vertical.data.name}</span>
+      </nav>
+      <h1>SaaS ideas for {vertical.data.name}</h1>
+      <p class="lede">{vertical.data.promise ?? vertical.data.description}</p>
+      <div class="filters" style="margin-top:20px">
+        <span class="tag">{ideas.length} idea{ideas.length === 1 ? '' : 's'}</span>
+        <span class="tag">Avg. score {avg}</span>
+        {vertical.data.size && <span class="tag">{vertical.data.size}</span>}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container">
+      <div class="prose" style="margin-bottom:40px">
+        <Content />
+      </div>
+
+      {ideas.length > 0 ? (
+        <div class="grid">
+          {ideas.map((idea) => <IdeaCard idea={idea} verticalName={vertical.data.name} />)}
+        </div>
+      ) : (
+        <div class="empty">No ideas documented in this vertical yet.</div>
+      )}
+    </div>
+  </section>
+</Base>

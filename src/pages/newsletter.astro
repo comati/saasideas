@@ -1,0 +1,76 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../lib/site';
+
+// Buttondown embed endpoint. Replace `saasideas` with your own username
+// after creating the account: https://buttondown.com
+const NEWSLETTER_ACTION = 'https://buttondown.email/api/emails/embed-subscribe/saasideas';
+---
+
+<Base
+  title="Newsletter"
+  description="One documented SaaS idea every Tuesday: the problem, the evidence, the competitors and the wedge."
+>
+  <section class="page-head">
+    <div class="container">
+      <nav class="crumbs"><a href="/">Home</a> <span>/</span> <span>Newsletter</span></nav>
+      <h1>One documented idea, every Tuesday</h1>
+      <p class="lede">
+        Not a listicle. One problem, the quotes that prove it is real, the products
+        already charging for a fix, and the gap you could walk through.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width:620px">
+      <form
+        action={NEWSLETTER_ACTION}
+        method="post"
+        target="popupwindow"
+        class="panel"
+        style="display:flex;gap:10px;flex-wrap:wrap;padding:22px"
+      >
+        <label for="email" style="width:100%;font-size:13px;color:var(--muted)">
+          Email address
+        </label>
+        <input
+          id="email"
+          type="email"
+          name="email"
+          required
+          placeholder="you@company.com"
+          autocomplete="email"
+          style="flex:1;min-width:220px;padding:11px 14px;border-radius:9px;border:1px solid var(--border-strong);background:var(--bg);font-size:15px"
+        />
+        <input type="hidden" name="embed" value="1" />
+        <button type="submit" class="btn btn--primary">Subscribe</button>
+      </form>
+
+      <div class="grid" style="margin-top:32px">
+        <div class="panel">
+          <div class="panel__title">What lands in your inbox</div>
+          <ul class="stack" style="--gap:9px;padding-left:18px;font-size:14.5px;color:var(--muted)">
+            <li>The problem, in one paragraph</li>
+            <li>Two or three verbatim quotes, linked</li>
+            <li>The competitive table with real prices</li>
+            <li>The wedge — how you would win</li>
+            <li>The Idea Score and why it got it</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <div class="panel__title">Frequency</div>
+          <p style="font-size:14.5px;color:var(--muted)">
+            Tuesday mornings, Central European Time. One email. Occasionally zero,
+            when nothing passed verification that week — we would rather skip than pad.
+          </p>
+        </div>
+      </div>
+
+      <p class="muted" style="font-size:13px;margin-top:24px">
+        GDPR: double opt-in, one-click unsubscribe, no resale, no tracking pixels.
+        Questions? <a href={`mailto:${SITE.email}`} style="color:var(--accent)">{SITE.email}</a>
+      </p>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,33 @@
+---
+import type { Scores } from '../lib/ideas';
+
+interface Props {
+  scores: Scores;
+}
+const { scores } = Astro.props;
+
+const rows = [
+  { key: 'pain', label: 'Pain', hint: 'How much it hurts' },
+  { key: 'frequency', label: 'Frequency', hint: 'How often it recurs' },
+  { key: 'wtp', label: 'Willingness to pay', hint: 'Already paying for a fix' },
+  { key: 'competition', label: 'Competition', hint: '1 = open field, 5 = crowded' },
+  { key: 'timing', label: 'Timing', hint: 'Is there a “why now”?' },
+] as const;
+---
+
+<div class="scorebars">
+  {rows.map((row) => (
+    <div class="scorebar" title={row.hint}>
+      <span class="scorebar__label">{row.label}</span>
+      <span class="scorebar__track">
+        <span
+          class="scorebar__fill"
+          style={`width:${(scores[row.key] / 5) * 100}%;background:${
+            row.key === 'competition' ? 'var(--speculative)' : 'var(--accent)'
+          }`}
+        />
+      </span>
+      <span class="scorebar__value">{scores[row.key]}/5</span>
+    </div>
+  ))}
+</div>

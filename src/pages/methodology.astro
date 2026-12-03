@@ -1,0 +1,110 @@
+---
+import Base from '../layouts/Base.astro';
+
+
+const weights = [
+  { key: 'Pain', w: 30, desc: 'Does the problem cost money, clients or sleep? 1 = mild annoyance, 5 = actively losing revenue.' },
+  { key: 'Willingness to pay', w: 25, desc: 'Are they already paying for a worse solution? That is the strongest signal that exists.' },
+  { key: 'Frequency', w: 15, desc: 'Daily pain beats annual pain. Yearly compliance is real, but churn is brutal.' },
+  { key: 'Competition (inverted)', w: 20, desc: 'A crowded market with bad products is an opportunity. A crowded market with great products is not.' },
+  { key: 'Timing', w: 10, desc: 'Something changed — a regulation, an API, a behaviour shift. No trigger, no urgency.' },
+];
+---
+
+<Base
+  title="Methodology"
+  description="How SaaS Ideas scores every idea: the rubric, the weights, the evidence policy, and what we deliberately do not do."
+>
+  <section class="page-head">
+    <div class="container">
+      <nav class="crumbs"><a href="/">Home</a> <span>/</span> <span>Methodology</span></nav>
+      <h1>How an idea earns its score</h1>
+      <p class="lede">
+        The Idea Score is a single 0–100 number so that two unrelated ideas can be
+        compared. It is a rubric, not a prophecy. Here is exactly how it is built.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container layout-split" style="padding-block:8px">
+      <div class="prose">
+        <h2>The five dimensions</h2>
+        <p>
+          Every idea is rated 1–5 on five dimensions. The weights below are deliberate:
+          pain and willingness to pay dominate, because an idea that nobody hurts about
+          and nobody pays for is not a business, however elegant the product.
+        </p>
+      </div>
+
+      <aside class="aside" style="position:static">
+        <div class="panel">
+          <div class="panel__title">Formula</div>
+          <p class="mono" style="font-size:12.5px;line-height:1.7;color:var(--muted)">
+            score = (pain×0.30 + wtp×0.25<br />
+            &nbsp;&nbsp;+ freq×0.15 + (6−comp)×0.20<br />
+            &nbsp;&nbsp;+ timing×0.10) ÷ 5 × 100
+          </p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Dimension</th><th>Weight</th><th>What it measures</th></tr>
+          </thead>
+          <tbody>
+            {weights.map((row) => (
+              <tr>
+                <td><strong>{row.key}</strong></td>
+                <td class="mono">{row.w}%</td>
+                <td class="muted">{row.desc}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid" style="margin-top:32px">
+        <div class="panel">
+          <div class="panel__title">Score bands</div>
+          <dl>
+            <div class="kv"><dt><span style="color:var(--strong)">Strong</span></dt><dd>78–100</dd></div>
+            <div class="kv"><dt><span style="color:var(--solid)">Solid</span></dt><dd>62–77</dd></div>
+            <div class="kv"><dt><span style="color:var(--speculative)">Speculative</span></dt><dd>0–61</dd></div>
+          </dl>
+        </div>
+
+        <div class="panel">
+          <div class="panel__title">Evidence policy</div>
+          <ul class="stack" style="--gap:10px;padding-left:18px;font-size:14.5px;color:var(--muted)">
+            <li>Minimum one primary source per idea. In practice: two.</li>
+            <li>Quotes are verbatim and linked. No paraphrase passed off as a quote.</li>
+            <li>Competitor pricing is taken from the vendor's own pricing page.</li>
+            <li>An idea without verified evidence stays in draft and is not published.</li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <div class="panel__title">What we do not do</div>
+          <ul class="stack" style="--gap:10px;padding-left:18px;font-size:14.5px;color:var(--muted)">
+            <li>We do not publish AI-generated ideas as if they were research.</li>
+            <li>We do not rank ideas by how easy they are to write about.</li>
+            <li>We do not accept payment for placement. Ever.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="notice notice--accent" style="margin-top:32px">
+        <strong>AI is used as a research assistant, not as a source.</strong> Drafting,
+        summarising and structuring are automated. Verification, publication and the
+        final score are human. Any idea you see published has been read and checked
+        by a person.
+      </div>
+    </div>
+  </section>
+</Base>

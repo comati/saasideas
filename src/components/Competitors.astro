@@ -1,0 +1,33 @@
+---
+import type { Idea } from '../lib/ideas';
+
+interface Props {
+  competitors: Idea['data']['competitors'];
+}
+const { competitors } = Astro.props;
+---
+
+{competitors.length > 0 ? (
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Pricing</th>
+          <th>What they miss</th>
+        </tr>
+      </thead>
+      <tbody>
+        {competitors.map((c) => (
+          <tr>
+            <td><strong>{c.name}</strong></td>
+            <td class="mono muted">{c.price}</td>
+            <td class="muted">{c.gap}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+) : (
+  <p class="muted">No direct competitor mapped yet — that is either an opportunity or a warning.</p>
+)}

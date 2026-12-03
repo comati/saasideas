@@ -1,0 +1,28 @@
+[Unit]
+Description=saasideas.space — Directus deploy webhook
+After=network.target docker.service
+Wants=network.target
+
+[Service]
+Type=simple
+User=deploy
+Group=deploy
+WorkingDirectory=/srv/saasideas
+EnvironmentFile=/etc/saasideas/hook.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node deploy/webhook.mjs
+Restart=always
+RestartSec=3
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/saasideas /tmp
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=saasideas-hook
+
+[Install]
+WantedBy=multi-user.target

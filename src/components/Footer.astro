@@ -1,0 +1,22 @@
+---
+import { SITE } from '../lib/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container site-footer__inner">
+    <div>
+      <div>© {year} {SITE.name}. Built in Europe.</div>
+      <div style="margin-top:6px">
+        Ideas are opinions. Evidence is not. Verify before you build.
+      </div>
+    </div>
+    <nav aria-label="Footer">
+      <a href="/ideas/">Ideas</a>
+      <a href="/verticals/">Verticals</a>
+      <a href="/methodology/">Methodology</a>
+      <a href="/premium/">Premium</a>
+      <a href="/rss.xml">RSS</a>
+    </nav>
+  </div>
+</footer>

@@ -1,0 +1,36 @@
+---
+import type { Idea } from '../lib/ideas';
+import { formatDate } from '../lib/ideas';
+
+interface Props {
+  evidence: Idea['data']['evidence'];
+}
+const { evidence } = Astro.props;
+---
+
+<div class="evidence">
+  {evidence.map((item) => {
+    let host = item.source;
+    try {
+      host = new URL(item.source).hostname.replace(/^www\./, '');
+    } catch {
+      /* keep raw string */
+    }
+    return (
+      <figure class="evidence__item">
+        <blockquote class="evidence__quote">
+          “{item.quote}”
+        </blockquote>
+        <a
+          class="evidence__source"
+          href={item.source}
+          target="_blank"
+          rel="noopener nofollow"
+        >
+          {host}
+          {item.date ? ` · ${formatDate(item.date)}` : ''} ↗
+        </a>
+      </figure>
+    );
+  })}
+</div>
